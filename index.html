@@ -107,7 +107,7 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
       <p class="help">Pega el enlace de tu Apps Script (termina en <b>/exec</b>). Solo se hace una vez por teléfono.</p>
       <form id="cf2"><input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button>Guardar</button></form>
       <p class="help" id="cst"></p>
-      <p class="help">Versión 12 dic, 12:30 p.m.</p>
+      <p class="help">Versión 12 dic, 12:45 p.m.</p>
     </details>
   </section>
 </main>
@@ -184,40 +184,52 @@ $('txt').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{con
 
 // voz (Safari y Chrome)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,listening=false,startedAt=0,watch=null,fails=0;
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const HOME=IOS&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+let rec=null,listening=false,startedAt=0,watch=null,fails=0,busy=false;
 function kb(){$('txt').value='';$('txt').focus();$('heard').textContent='Toca el micrófono del teclado (abajo) y di el pedido.'}
 function micOff(){listening=false;clearTimeout(watch);$('mic').classList.remove('on')}
-function reset(){const r=rec;rec=null;micOff();if(r){r.onstart=r.onresult=r.onerror=r.onend=null;try{r.abort()}catch{}}}
-function stuck(){fails++;reset();
-  if(fails>=2){const h=$('heard');h.textContent='El micrófono se trabó. ';const b=document.createElement('button');b.textContent='Recargar página';b.style.cssText='min-height:36px;padding:0 10px;background:var(--acc);color:#fff;font-weight:600;border-radius:10px';b.onclick=()=>location.reload();h.append(b)}
-  else $('heard').textContent='El micrófono no respondió. Toca otra vez.'}
-$('mic').onclick=()=>{
-  if(!SR){kb();return}
-  if(listening&&rec&&Date.now()-startedAt<20000){try{rec.stop()}catch{reset()}return}
-  reset();
+// En iOS no se usa stop() ni abort(): según el bug 321436 de WebKit dejan trabado el reconocimiento.
+function drop(){const r=rec;rec=null;busy=false;micOff();if(r){r.onstart=r.onresult=r.onerror=r.onend=null;if(!IOS){try{r.abort()}catch{}}}}
+function stuck(){fails++;drop();
+  $('heard').textContent=fails>=2?(IOS?'El micrófono de Safari se trabó. Usa el micrófono del teclado (toca la caja de texto) o cierra Safari por completo y ábrelo otra vez.':'El micrófono se trabó. Recarga la página.'):'El micrófono no respondió. Toca otra vez.';
+  if(fails>=2&&IOS)$('txt').focus()}
+function listen(){
   const r=new SR();rec=r;r.lang='es-MX';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
   let fin='',got=false;startedAt=Date.now();
   const arm=(ms,fn)=>{clearTimeout(watch);watch=setTimeout(()=>{if(rec===r)fn()},ms)};
   arm(8000,stuck);
-  r.onstart=()=>{if(rec!==r)return;listening=true;$('mic').classList.add('on');$('heard').textContent='Escuchando… di el pedido';arm(9000,()=>{try{r.stop()}catch{reset()}})};
+  r.onstart=()=>{if(rec!==r)return;listening=true;$('mic').classList.add('on');$('heard').textContent='Escuchando… di el pedido';arm(12000,()=>{if(IOS){stuck()}else{try{r.stop()}catch{drop()}}})};
   r.onresult=e=>{if(rec!==r)return;got=true;fails=0;
     const last=e.results[e.results.length-1];const t=last[0].transcript.trim();
     $('heard').textContent='… '+t;
     if(last.isFinal||Object.keys(parseOrder(t).items).length)fin=t;
-    arm(last.isFinal?800:2500,()=>{try{r.stop()}catch{reset()}})};
+    if(IOS){arm(6000,()=>{micOff();busy=false;rec=null;if(fin){$('txt').value=fin;applyText(fin)}})}
+    else arm(last.isFinal?800:2500,()=>{try{r.stop()}catch{drop()}})};
   r.onerror=e=>{if(rec!==r)return;const c=e.error;
-    if(c==='not-allowed'||c==='service-not-allowed'){$('heard').textContent='Safari no dio permiso de micrófono. Revisa que Siri y el dictado estén activados, o usa el micrófono del teclado.';return}
+    if(c==='not-allowed'||c==='service-not-allowed'){drop();$('heard').textContent=HOME?'Desde el ícono de inicio el micrófono no funciona bien. Abre la caja en Safari o usa el micrófono del teclado.':'Safari no dio permiso de micrófono. Revisa que Siri y el dictado estén activados, o usa el micrófono del teclado.';return}
     if(c==='no-speech'){$('heard').textContent='No escuché nada. Toca otra vez.';return}
-    if(c==='aborted')return;
+    if(c==='aborted'&&got)return;
     stuck()};
-  r.onend=()=>{if(rec!==r)return;micOff();rec=null;
+  r.onend=()=>{if(rec!==r)return;micOff();rec=null;busy=false;
     if(fin){$('txt').value=fin;applyText(fin)}
     else if(!got&&$('heard').textContent.startsWith('Escuchando'))$('heard').textContent='No escuché nada. Toca otra vez.'};
   try{r.start()}catch{stuck()}
+}
+$('mic').onclick=()=>{
+  if(!SR){kb();return}
+  if(busy&&rec&&Date.now()-startedAt<15000){if(!IOS){try{rec.stop()}catch{drop()}}return}
+  drop();busy=true;$('heard').textContent='Preparando micrófono…';
+  if(IOS&&window.speechSynthesis){
+    // Truco del bug 321436: una frase corta antes de cada escucha evita que Safari se trabe.
+    let go=false;const start=()=>{if(go)return;go=true;listen()};
+    try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Dime');u.lang='es-MX';u.rate=1.3;u.volume=.6;u.onend=start;u.onerror=start;speechSynthesis.speak(u)}catch{start()}
+    setTimeout(start,1500);
+  }else listen();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
-window.addEventListener('pagehide',reset);
-window.addEventListener('pageshow',e=>{if(e.persisted)reset()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)drop()});
+window.addEventListener('pageshow',e=>{if(e.persisted)drop()});
+if(HOME)$('heard').textContent='Consejo: el micrófono funciona mejor abriendo la caja en Safari, no desde el ícono.';
 if(!SR){$('heard').textContent='Este navegador no tiene voz: toca el botón y usa el micrófono del teclado.'}
 
 // registro
