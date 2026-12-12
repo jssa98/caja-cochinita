@@ -6,10 +6,11 @@ function hoja() {
   let sh = ss.getSheetByName(HOJA);
   if (!sh) {
     sh = ss.insertSheet(HOJA);
-    sh.appendRow(['ID', 'Fecha', 'Hora', 'Tortas', 'Tostadas', 'Ponche 1L', 'Total ($)', 'Ponche ½L', 'Ponche ¼L', 'Cochinita 1kg', 'Cochinita ½kg']);
+    sh.appendRow(['ID', 'Fecha', 'Hora', 'Tortas', 'Tostadas', 'Ponche 1L', 'Total ($)', 'Ponche ½L', 'Ponche ¼L', 'Cochinita 1kg', 'Cochinita ½kg', 'Nombre']);
     sh.setFrozenRows(1);
   }
   if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 8, 1, 2).setValues([['Ponche ½L', 'Ponche ¼L']]);
+  if (sh.getRange(1, 12).getValue() === '') sh.getRange(1, 12).setValue('Nombre');
   if (sh.getRange(1, 10).getValue() === '') sh.getRange(1, 10, 1, 2).setValues([['Cochinita 1kg', 'Cochinita ½kg']]);
   return sh;
 }
@@ -32,7 +33,8 @@ function doPost(e) {
     } else if (i < 0) {
       sh.appendRow([String(d.id), "'" + d.fecha, "'" + d.hora,
         Number(d.tortas) || 0, Number(d.tostadas) || 0, Number(d.ponche) || 0, Number(d.total) || 0, Number(d.medio) || 0, Number(d.cuarto) || 0,
-        Number(d.kilo) || 0, Number(d.mediokilo) || 0]);
+        Number(d.kilo) || 0, Number(d.mediokilo) || 0,
+        d.nombre ? "'" + String(d.nombre).slice(0, 60) : '']);
     }
   } finally {
     lock.releaseLock();
@@ -43,9 +45,9 @@ function doPost(e) {
 function doGet() {
   const sh = hoja();
   const n = sh.getLastRow() - 1;
-  const v = n > 0 ? sh.getRange(2, 1, n, 11).getDisplayValues() : [];
+  const v = n > 0 ? sh.getRange(2, 1, n, 12).getDisplayValues() : [];
   return salida({ ok: true, ventas: v.map(r => ({
-    id: r[0], fecha: r[1], hora: r[2], tortas: +r[3] || 0, tostadas: +r[4] || 0, ponche: +r[5] || 0, total: +r[6] || 0, medio: +r[7] || 0, cuarto: +r[8] || 0, kilo: +r[9] || 0, mediokilo: +r[10] || 0
+    id: r[0], fecha: r[1], hora: r[2], tortas: +r[3] || 0, tostadas: +r[4] || 0, ponche: +r[5] || 0, total: +r[6] || 0, medio: +r[7] || 0, cuarto: +r[8] || 0, kilo: +r[9] || 0, mediokilo: +r[10] || 0, nombre: r[11]
   })) });
 }
 

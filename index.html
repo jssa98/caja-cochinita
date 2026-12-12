@@ -48,6 +48,8 @@ header{background:var(--acc);color:#fff;padding:14px 0 18px}
 .ctl .q{width:56px;text-align:center;font-size:34px;font-weight:700;font-family:"Space Grotesk",sans-serif}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:10px;margin-bottom:10px}
 #clear{background:var(--card);font-weight:600}
+.nom{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px;margin:0 0 10px}
+li em{font-style:normal;font-weight:700;display:block}
 #ok{background:var(--ok);color:#fff;font-size:21px;font-weight:700;min-height:64px}
 #ok:disabled{opacity:.4;cursor:default}
 #msg{min-height:24px;font-weight:600;color:var(--ok);text-align:center;margin-bottom:8px}
@@ -91,6 +93,7 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
     </div>
   </div>
   <div class="items" id="items"></div>
+  <input id="nom" class="nom" maxlength="60" placeholder="Nombre del pedido (opcional)" autocomplete="off" enterkeyhint="done" aria-label="Nombre del pedido (opcional)">
   <div class="acts"><button id="clear">Limpiar</button><button id="ok" disabled>Confirmar venta</button></div>
   <div id="msg" role="status"></div>
   <section class="day">
@@ -163,7 +166,7 @@ function render(){
   $('tline').textContent=parts.length?parts.join(' · '):'Agrega productos o toca el micrófono';
 }
 $('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;q[k]=Math.max(0,q[k]+ +b.dataset.d);msg('');render()});
-$('clear').onclick=()=>{for(const k in q)q[k]=0;$('txt').value='';$('heard').textContent='Toca el micrófono y di el pedido.';msg('');render()};
+$('clear').onclick=()=>{for(const k in q)q[k]=0;$('txt').value='';$('nom').value='';$('heard').textContent='Toca el micrófono y di el pedido.';msg('');render()};
 function msg(s,err){$('msg').textContent=s;$('msg').className=err?'err':''}
 function applyText(s){
   const r=parseOrder(s);const ks=Object.keys(r.items);
@@ -218,7 +221,7 @@ async function sync(){
 $('ok').onclick=()=>{
   const t=total();if(!t)return;
   const d=new Date();
-  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,medio:q.medio,cuarto:q.cuarto,kilo:q.kilo,mediokilo:q.mediokilo,total:t};
+  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,medio:q.medio,cuarto:q.cuarto,kilo:q.kilo,mediokilo:q.mediokilo,total:t,nombre:$('nom').value.trim().slice(0,60)};$('nom').value='';
   local.push(s);sv(K.v,local);
   if(url)sv(K.p,pend().concat(s));
   for(const k in q)q[k]=0;$('txt').value='';$('heard').textContent='Listo para la siguiente venta.';render();
@@ -234,7 +237,7 @@ function showDay(){
   for(const s of day.slice().reverse()){
     const li=document.createElement('li');
     const tm=document.createElement('time');tm.textContent=String(s.hora).slice(0,5);
-    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L'],[s.medio,'×½L'],[s.cuarto,'×¼L'],[s.kilo,'kg'],[s.mediokilo,'×½kg']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');
+    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L'],[s.medio,'×½L'],[s.cuarto,'×¼L'],[s.kilo,'kg'],[s.mediokilo,'×½kg']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');if(s.nombre){const em=document.createElement('em');em.textContent=s.nombre;de.prepend(em)}
     const tt=document.createElement('strong');tt.textContent=money(+s.total||0);
     li.append(tm,de,tt);
     if(pendingDel===s.id){const c=document.createElement('div');c.className='cf';const y=document.createElement('button');y.textContent='Borrar';const n=document.createElement('button');n.textContent='No';y.onclick=()=>del(s.id);n.onclick=()=>{pendingDel=null;showDay()};c.append(y,n);li.append(c)}
@@ -264,7 +267,7 @@ let xlsxP=null;
 function loadX(){return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no()};document.head.append(s)}))}
 $('xl').onclick=async()=>{
   try{await loadX()}catch{msg('No se pudo preparar el Excel. Revisa tu conexión.',true);return}
-  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche 1L':+s.ponche||0,'Ponche ½L':+s.medio||0,'Ponche ¼L':+s.cuarto||0,'Cochinita 1kg':+s.kilo||0,'Cochinita ½kg':+s.mediokilo||0,'Total ($)':+s.total||0}));
+  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Nombre:s.nombre||'',Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche 1L':+s.ponche||0,'Ponche ½L':+s.medio||0,'Ponche ¼L':+s.cuarto||0,'Cochinita 1kg':+s.kilo||0,'Cochinita ½kg':+s.mediokilo||0,'Total ($)':+s.total||0}));
   const days={};for(const r of rows){const d=days[r.Fecha]||(days[r.Fecha]={Fecha:r.Fecha,Ventas:0,Tortas:0,Tostadas:0,'Ponche 1L':0,'Ponche ½L':0,'Ponche ¼L':0,'Litros de ponche':0,'Cochinita 1kg':0,'Cochinita ½kg':0,'Kilos de cochinita':0,'Total ($)':0});d.Ventas++;for(const f of ['Tortas','Tostadas','Ponche 1L','Ponche ½L','Ponche ¼L','Cochinita 1kg','Cochinita ½kg','Total ($)'])d[f]+=r[f];d['Litros de ponche']+=r['Ponche 1L']+r['Ponche ½L']/2+r['Ponche ¼L']/4;d['Kilos de cochinita']+=r['Cochinita 1kg']+r['Cochinita ½kg']/2}
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ventas');

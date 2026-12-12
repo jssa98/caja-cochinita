@@ -23,7 +23,8 @@ Los precios están en `index.html`, en la lista `PRODUCTS` al principio del cód
 ### Con botones
 1. Toca **+** o **−** en cada producto.
 2. El total aparece arriba en grande.
-3. Toca **Confirmar venta**. La venta se guarda y la caja queda en cero para la siguiente.
+3. Si quieres, escribe el **nombre del pedido** (opcional), por ejemplo el nombre del cliente.
+4. Toca **Confirmar venta**. La venta se guarda (con su nombre, si le pusiste) y la caja queda en cero para la siguiente.
 
 ### Con la voz
 1. Toca el botón negro del micrófono.
@@ -44,7 +45,7 @@ Debajo de la caja se ven las ventas del día, con el total vendido, cuántas tor
 
 ### Descargar Excel
 **Descargar Excel** baja un archivo `.xlsx` con dos hojas:
-- **Ventas**: una fila por venta, con fecha, hora, cantidades y total.
+- **Ventas**: una fila por venta, con fecha, hora, nombre del pedido, cantidades y total.
 - **Resumen por día**: totales de cada día, incluyendo los litros de ponche y los kilos de cochinita.
 
 ## Conectar la hoja de Google (se hace una sola vez)
