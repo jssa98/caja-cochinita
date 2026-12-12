@@ -183,21 +183,40 @@ $('txt').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{con
 
 // voz (Safari y Chrome)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,listening=false;
+let rec=null,listening=false,startedAt=0,watch=null,fails=0;
 function kb(){$('txt').value='';$('txt').focus();$('heard').textContent='Toca el micrófono del teclado (abajo) y di el pedido.'}
+function micOff(){listening=false;clearTimeout(watch);$('mic').classList.remove('on')}
+function reset(){const r=rec;rec=null;micOff();if(r){r.onstart=r.onresult=r.onerror=r.onend=null;try{r.abort()}catch{}}}
+function stuck(){fails++;reset();
+  if(fails>=2){const h=$('heard');h.textContent='El micrófono se trabó. ';const b=document.createElement('button');b.textContent='Recargar página';b.style.cssText='min-height:36px;padding:0 10px;background:var(--acc);color:#fff;font-weight:600;border-radius:10px';b.onclick=()=>location.reload();h.append(b)}
+  else $('heard').textContent='El micrófono no respondió. Toca otra vez.'}
 $('mic').onclick=()=>{
   if(!SR){kb();return}
-  if(listening){try{rec.stop()}catch{}return}
-  rec=new SR();rec.lang='es-MX';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  let fin='';
-  rec.onstart=()=>{listening=true;$('mic').classList.add('on');$('heard').textContent='Escuchando… di el pedido'};
-  rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;}
-    const last=e.results[e.results.length-1];$('heard').textContent='… '+t;
-    if(last.isFinal){fin=t.trim()}else if(Object.keys(parseOrder(t).items).length){fin=t.trim()}};
-  rec.onerror=e=>{const c=e.error;$('heard').textContent=c==='not-allowed'||c==='service-not-allowed'?'Safari no dio permiso de micrófono. Revisa que Siri y el dictado estén activados, o usa el micrófono del teclado.':c==='no-speech'?'No escuché nada. Toca otra vez.':'Falló el micrófono ('+c+'). Toca otra vez o usa el teclado.'};
-  rec.onend=()=>{listening=false;$('mic').classList.remove('on');if(fin){$('txt').value=fin;applyText(fin)}};
-  try{rec.start()}catch{kb()}
+  if(listening&&rec&&Date.now()-startedAt<20000){try{rec.stop()}catch{reset()}return}
+  reset();
+  const r=new SR();rec=r;r.lang='es-MX';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  let fin='',got=false;startedAt=Date.now();
+  const arm=(ms,fn)=>{clearTimeout(watch);watch=setTimeout(()=>{if(rec===r)fn()},ms)};
+  arm(8000,stuck);
+  r.onstart=()=>{if(rec!==r)return;listening=true;$('mic').classList.add('on');$('heard').textContent='Escuchando… di el pedido';arm(9000,()=>{try{r.stop()}catch{reset()}})};
+  r.onresult=e=>{if(rec!==r)return;got=true;fails=0;
+    const last=e.results[e.results.length-1];const t=last[0].transcript.trim();
+    $('heard').textContent='… '+t;
+    if(last.isFinal||Object.keys(parseOrder(t).items).length)fin=t;
+    arm(last.isFinal?800:2500,()=>{try{r.stop()}catch{reset()}})};
+  r.onerror=e=>{if(rec!==r)return;const c=e.error;
+    if(c==='not-allowed'||c==='service-not-allowed'){$('heard').textContent='Safari no dio permiso de micrófono. Revisa que Siri y el dictado estén activados, o usa el micrófono del teclado.';return}
+    if(c==='no-speech'){$('heard').textContent='No escuché nada. Toca otra vez.';return}
+    if(c==='aborted')return;
+    stuck()};
+  r.onend=()=>{if(rec!==r)return;micOff();rec=null;
+    if(fin){$('txt').value=fin;applyText(fin)}
+    else if(!got&&$('heard').textContent.startsWith('Escuchando'))$('heard').textContent='No escuché nada. Toca otra vez.'};
+  try{r.start()}catch{stuck()}
 };
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
+window.addEventListener('pagehide',reset);
+window.addEventListener('pageshow',e=>{if(e.persisted)reset()});
 if(!SR){$('heard').textContent='Este navegador no tiene voz: toca el botón y usa el micrófono del teclado.'}
 
 // registro
