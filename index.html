@@ -214,7 +214,7 @@ async function sync(){
     let a=pend();
     while(a.length){await post(a[0]);a=pend().slice(1);sv(K.p,a)}
     const r=await fetch(url);const j=await r.json();
-    if(j&&Array.isArray(j.ventas)){remote=j.ventas;const ids=new Set(remote.map(s=>String(s.id)));local=local.filter(s=>!ids.has(String(s.id)));sv(K.v,local)}
+    if(j&&Array.isArray(j.ventas)){remote=j.ventas;const ids=new Set(remote.map(s=>String(s.id)));const lim=dkey(new Date(Date.now()-30*864e5));local=local.filter(s=>s.fecha>=lim);sv(K.v,local)}
     $('st').textContent='✓ Guardado en tu hoja de Google · '+remote.length+' ventas en total';
   }catch{$('st').textContent=pend().length?pend().length+' venta(s) esperando señal para subir a la hoja. No cierres sin conexión por mucho tiempo.':'No se pudo leer la hoja ahora; se reintentará.'}
   syncing=false;showDay();
