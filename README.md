@@ -13,6 +13,8 @@ Caja registradora para el celular, pensada para cobrar rápido en un puesto de c
 | Ponche, 1 litro | $80 |
 | Ponche, ½ litro | $40 |
 | Ponche, ¼ de litro | $20 |
+| Cochinita, 1 kilo | $450 |
+| Cochinita, ½ kilo | $225 |
 
 Los precios están en `index.html`, en la lista `PRODUCTS` al principio del código.
 
@@ -32,17 +34,18 @@ La caja entiende:
 - Números en palabra o en dígito: "tres tortas", "3 tortas", "veinticinco tostadas".
 - Variantes como tortitas, tostados, tostaditas, litros, ponches o "litros de ponche".
 - Medidas de ponche: "medio litro", "un cuarto", "litro y medio", "dos litros y medio", "tres cuartos".
+- Cochinita por peso: "un kilo", "1 kg", "medio kilo", "kilo y medio", "dos kilos y medio de cochinita".
 - Pedidos que se suman: si dices "agrega una torta más" (o "otra", "suma"), se agrega a la cuenta actual. Si no, el dictado reemplaza la cuenta.
 
 También puedes escribir el pedido en la caja de texto, o usar el micrófono del teclado del celular. La cuenta se calcula sola.
 
 ### Ventas de hoy
-Debajo de la caja se ven las ventas del día, con el total vendido, cuántas tortas y tostadas salieron, y los litros de ponche. Para borrar una venta equivocada toca la **×** y luego **Borrar**.
+Debajo de la caja se ven las ventas del día, con el total vendido, cuántas tortas y tostadas salieron, los litros de ponche y los kilos de cochinita. Para borrar una venta equivocada toca la **×** y luego **Borrar**.
 
 ### Descargar Excel
 **Descargar Excel** baja un archivo `.xlsx` con dos hojas:
 - **Ventas**: una fila por venta, con fecha, hora, cantidades y total.
-- **Resumen por día**: totales de cada día, incluyendo los litros de ponche.
+- **Resumen por día**: totales de cada día, incluyendo los litros de ponche y los kilos de cochinita.
 
 ## Conectar la hoja de Google (se hace una sola vez)
 
@@ -80,7 +83,7 @@ Así el enlace `/exec` no cambia y no hay que reconectar los teléfonos.
 | No veo las ventas en la hoja | Revisa la pestaña **Ventas** (no "Hoja 1") y recarga la hoja. |
 | "venta(s) esperando señal" | No hay internet. Las ventas se subirán solas cuando vuelva la conexión; no borres los datos de Safari mientras tanto. |
 | Agregué la página a la pantalla de inicio y ya no guarda en la hoja | El iPhone guarda los datos de esa versión aparte. Abre **Conectar hoja de Google** y pega el enlace `/exec` otra vez. |
-| La hoja no separa medio litro y cuarto | Actualiza el script siguiendo "Actualizar el script cuando cambie". |
+| La hoja no separa medio litro, cuarto o kilos de cochinita | Actualiza el script siguiendo "Actualizar el script cuando cambie". |
 
 ## Archivos
 

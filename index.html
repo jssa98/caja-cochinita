@@ -55,7 +55,7 @@ header{background:var(--acc);color:#fff;padding:14px 0 18px}
 section.day{border-top:8px solid var(--acc);margin-top:12px;padding:16px 0 32px}
 .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .dh h2{margin:0;font-size:22px}
-.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin:12px 0}
 .kp div{background:var(--card);border-radius:12px;padding:8px 10px}
 .kp b{display:block;font-size:22px;font-family:"Space Grotesk",sans-serif}
 .kp small{color:var(--mut);font-size:13px}
@@ -107,7 +107,7 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
   </section>
 </main>
 <script id="parser">
-const PRODUCTS=[{k:'torta',n:'Tortas',one:'torta',p:50},{k:'tostada',n:'Tostadas',one:'tostada',p:30},{k:'ponche',n:'Ponche 1 litro',one:'litro',p:80,lab:['litro','litros']},{k:'medio',n:'Ponche ½ litro',one:'medio litro',p:40,lab:['medio litro','medios litros']},{k:'cuarto',n:'Ponche ¼ litro',one:'cuarto de litro',p:20,lab:['cuarto','cuartos']}];
+const PRODUCTS=[{k:'torta',n:'Tortas',one:'torta',p:50},{k:'tostada',n:'Tostadas',one:'tostada',p:30},{k:'ponche',n:'Ponche 1 litro',one:'litro',p:80,lab:['litro','litros']},{k:'medio',n:'Ponche ½ litro',one:'medio litro',p:40,lab:['medio litro','medios litros']},{k:'cuarto',n:'Ponche ¼ litro',one:'cuarto de litro',p:20,lab:['cuarto','cuartos']},{k:'kilo',n:'Cochinita 1 kg',one:'kilo',p:450,lab:['kilo','kilos']},{k:'mediokilo',n:'Cochinita ½ kg',one:'medio kilo',p:225,lab:['medio kilo','medios kilos']}];
 const NUM={cero:0,un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,docena:12};
 function prodOf(w){
   if(/^tort(a|as|ita|itas|ta|tas)$/.test(w)||w==='torcas'||w==='tortes')return 'torta';
@@ -115,7 +115,10 @@ function prodOf(w){
   if(/^(litro|litros|lt|lts|l|ponche|ponches|ponchito|ponchitos)$/.test(w))return 'ponche';
   if(w==='medio'||w==='medios'||w==='mediolitro')return 'medio';
   if(w==='cuarto'||w==='cuartos')return 'cuarto';
+  if(isKilo(w))return 'kilo';
   return null;
+}
+function isKilo(w){return /^(kilo|kilos|k|kg|kgs|kilogramo|kilogramos|quilo|quilos)$/.test(w||'')
 }
 function parseOrder(s){
   const t=s.toLowerCase().replace(/½|1\/2/g,' medio ').replace(/¼|1\/4/g,' cuarto ').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean);
@@ -126,6 +129,10 @@ function parseOrder(s){
     if(/^\d+$/.test(w)){num=(num!==null&&num>=20&&num%10===0&&+w<10)?num+ +w:+w;continue}
     if(w in NUM){const v=NUM[w];if(w==='docena'){num=(num||1)*12;continue}num=(num!==null&&num>=20&&num%10===0&&v<10)?num+v:(num!==null&&v<10&&t[i-1]==='y'&&num>=20?num+v:v);continue}
     if(w==='media'&&t[i+1]==='docena'){num=6;i++;continue}
+    if(w==='medio'||w==='medios'||w==='media'){let j=i+1;if(t[j]==='de')j++;
+      if(isKilo(t[j])){out.mediokilo=(out.mediokilo||0)+(num===null?1:num);num=null;last='mediokilo';lastIdx=j;i=j;continue}
+      if(last==='kilo'&&t[i-1]==='y'&&num===null){out.mediokilo=(out.mediokilo||0)+1;last='mediokilo';lastIdx=i;continue}
+      if(w==='media')continue}
     const p=prodOf(w);
     if(p){
       if(p==='ponche'&&(last==='ponche'||last==='medio'||last==='cuarto')&&i-lastIdx<=2&&num===null){lastIdx=i;continue} // "litros de ponche", "medio litro"
@@ -138,7 +145,7 @@ function parseOrder(s){
 <script>
 {
 const $=id=>document.getElementById(id);
-const q={torta:0,tostada:0,ponche:0,medio:0,cuarto:0};
+const q={torta:0,tostada:0,ponche:0,medio:0,cuarto:0,kilo:0,mediokilo:0};
 const K={v:'caja-ventas',p:'caja-pend',u:'caja-url',d:'caja-borradas'};
 const ld=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -211,7 +218,7 @@ async function sync(){
 $('ok').onclick=()=>{
   const t=total();if(!t)return;
   const d=new Date();
-  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,medio:q.medio,cuarto:q.cuarto,total:t};
+  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,medio:q.medio,cuarto:q.cuarto,kilo:q.kilo,mediokilo:q.mediokilo,total:t};
   local.push(s);sv(K.v,local);
   if(url)sv(K.p,pend().concat(s));
   for(const k in q)q[k]=0;$('txt').value='';$('heard').textContent='Listo para la siguiente venta.';render();
@@ -221,13 +228,13 @@ function showDay(){
   const k=dkey(new Date());const day=allSales().filter(s=>s.fecha===k);
   const sum=f=>day.reduce((a,s)=>a+(+s[f]||0),0);
   $('dtot').textContent=money(sum('total'));
-  $('kp').innerHTML=[['Ventas',day.length],['Tortas',sum('tortas')],['Tostadas',sum('tostadas')],['Litros',sum('ponche')+sum('medio')/2+sum('cuarto')/4]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
+  $('kp').innerHTML=[['Ventas',day.length],['Tortas',sum('tortas')],['Tostadas',sum('tostadas')],['Litros',sum('ponche')+sum('medio')/2+sum('cuarto')/4],['Kilos',sum('kilo')+sum('mediokilo')/2]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
   const L=$('list');L.textContent='';
   if(!day.length){L.innerHTML='<li class="empty" style="display:block">Aún no hay ventas hoy.</li>';return}
   for(const s of day.slice().reverse()){
     const li=document.createElement('li');
     const tm=document.createElement('time');tm.textContent=String(s.hora).slice(0,5);
-    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L'],[s.medio,'×½L'],[s.cuarto,'×¼L']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');
+    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L'],[s.medio,'×½L'],[s.cuarto,'×¼L'],[s.kilo,'kg'],[s.mediokilo,'×½kg']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');
     const tt=document.createElement('strong');tt.textContent=money(+s.total||0);
     li.append(tm,de,tt);
     if(pendingDel===s.id){const c=document.createElement('div');c.className='cf';const y=document.createElement('button');y.textContent='Borrar';const n=document.createElement('button');n.textContent='No';y.onclick=()=>del(s.id);n.onclick=()=>{pendingDel=null;showDay()};c.append(y,n);li.append(c)}
@@ -257,8 +264,8 @@ let xlsxP=null;
 function loadX(){return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no()};document.head.append(s)}))}
 $('xl').onclick=async()=>{
   try{await loadX()}catch{msg('No se pudo preparar el Excel. Revisa tu conexión.',true);return}
-  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche 1L':+s.ponche||0,'Ponche ½L':+s.medio||0,'Ponche ¼L':+s.cuarto||0,'Total ($)':+s.total||0}));
-  const days={};for(const r of rows){const d=days[r.Fecha]||(days[r.Fecha]={Fecha:r.Fecha,Ventas:0,Tortas:0,Tostadas:0,'Ponche 1L':0,'Ponche ½L':0,'Ponche ¼L':0,'Litros de ponche':0,'Total ($)':0});d.Ventas++;for(const f of ['Tortas','Tostadas','Ponche 1L','Ponche ½L','Ponche ¼L','Total ($)'])d[f]+=r[f];d['Litros de ponche']+=r['Ponche 1L']+r['Ponche ½L']/2+r['Ponche ¼L']/4}
+  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche 1L':+s.ponche||0,'Ponche ½L':+s.medio||0,'Ponche ¼L':+s.cuarto||0,'Cochinita 1kg':+s.kilo||0,'Cochinita ½kg':+s.mediokilo||0,'Total ($)':+s.total||0}));
+  const days={};for(const r of rows){const d=days[r.Fecha]||(days[r.Fecha]={Fecha:r.Fecha,Ventas:0,Tortas:0,Tostadas:0,'Ponche 1L':0,'Ponche ½L':0,'Ponche ¼L':0,'Litros de ponche':0,'Cochinita 1kg':0,'Cochinita ½kg':0,'Kilos de cochinita':0,'Total ($)':0});d.Ventas++;for(const f of ['Tortas','Tostadas','Ponche 1L','Ponche ½L','Ponche ¼L','Cochinita 1kg','Cochinita ½kg','Total ($)'])d[f]+=r[f];d['Litros de ponche']+=r['Ponche 1L']+r['Ponche ½L']/2+r['Ponche ¼L']/4;d['Kilos de cochinita']+=r['Cochinita 1kg']+r['Cochinita ½kg']/2}
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ventas');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.values(days)),'Resumen por día');
