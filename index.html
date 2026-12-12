@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja cochinita</title>
+<meta name="description" content="Caja registradora para un puesto de cochinita: tortas, tostadas y litros de ponche. Se cobra con botones grandes de más y menos o dictando el pedido en voz alta, y cada venta confirmada se guarda y se descarga como Excel. Parece un punto de venta sencillo para celular, en naranja achiote y negro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f0f);--ink:light-dark(#141414,#f4f4f4);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e6e6e6,#2a2a2a);--card:light-dark(#f6f6f6,#1a1a1a);--acc:#e2571b;--acc2:light-dark(#b93f0b,#ff8a4f);--ok:#0f7a3d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{background:var(--acc);color:#fff;padding:14px 0 18px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.top h1{font-size:20px;margin:0}
+.top small{font-size:14px;opacity:.92}
+.tot{font-size:64px;line-height:1;font-weight:700;margin:10px 0 4px}
+.tline{font-size:15px;min-height:22px;opacity:.95}
+.voice{display:flex;gap:10px;margin:16px 0 8px;align-items:stretch}
+#mic{flex:none;width:92px;height:92px;border-radius:50%;background:#141414;color:#fff;display:grid;place-items:center}
+:root[data-theme=dark] #mic{background:#fff;color:#141414}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #mic{background:#fff;color:#141414}}
+#mic.on{background:var(--acc);color:#fff;animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--acc) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){#mic.on{animation:none}}
+#mic svg{width:40px;height:40px}
+.say{flex:1;display:flex;flex-direction:column;gap:6px}
+.say form{display:flex;gap:6px}
+.say input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
+.say button{background:var(--card);padding:0 14px;font-weight:600}
+#heard{font-size:14px;color:var(--mut);min-height:20px}
+#kbtip{font-size:14px;line-height:1.4;background:color-mix(in srgb,var(--acc) 16%,transparent);border-left:4px solid var(--acc);border-radius:8px;padding:8px 10px}
+.items{display:grid;gap:10px;margin:8px 0 14px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--card);border-radius:18px;padding:12px 12px 12px 16px}
+.it b{font-size:20px;font-family:"Space Grotesk",sans-serif}
+.it span{color:var(--mut);font-size:14px}
+.ctl{grid-row:span 2;display:flex;align-items:center;gap:6px}
+.ctl button{width:60px;height:60px;font-size:30px;font-weight:700;background:var(--bg);border:2px solid var(--line)}
+.ctl button.plus{background:#141414;color:#fff;border-color:#141414}
+:root[data-theme=dark] .ctl button.plus{background:#fff;color:#141414;border-color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ctl button.plus{background:#fff;color:#141414;border-color:#fff}}
+.ctl .q{width:56px;text-align:center;font-size:34px;font-weight:700;font-family:"Space Grotesk",sans-serif}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:10px;margin-bottom:10px}
+#clear{background:var(--card);font-weight:600}
+#ok{background:var(--ok);color:#fff;font-size:21px;font-weight:700;min-height:64px}
+#ok:disabled{opacity:.4;cursor:default}
+#msg{min-height:24px;font-weight:600;color:var(--ok);text-align:center;margin-bottom:8px}
+#msg.err{color:#c0262d}
+section.day{border-top:8px solid var(--acc);margin-top:12px;padding:16px 0 32px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dh h2{margin:0;font-size:22px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.kp div{background:var(--card);border-radius:12px;padding:8px 10px}
+.kp b{display:block;font-size:22px;font-family:"Space Grotesk",sans-serif}
+.kp small{color:var(--mut);font-size:13px}
+#xl{width:100%;background:#141414;color:#fff;font-weight:700;margin:4px 0 6px}
+:root[data-theme=dark] #xl{background:#fff;color:#141414}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #xl{background:#fff;color:#141414}}
+#st{font-size:13px;color:var(--mut);margin:0 0 10px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+li time{color:var(--mut);font-variant-numeric:tabular-nums}
+li strong{font-variant-numeric:tabular-nums}
+li button{min-height:40px;width:40px;background:transparent;color:var(--mut);font-size:20px}
+.cf{display:flex;gap:6px}.cf button{width:auto;padding:0 10px;font-size:14px;background:#c0262d;color:#fff}.cf button+button{background:var(--card);color:var(--ink)}
+.empty{color:var(--mut);padding:12px 0}
+.help{font-size:13px;color:var(--mut)}
+details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 14px}summary{font-weight:700;cursor:pointer;min-height:28px}
+#cf2{display:flex;gap:6px}#cf2 input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}#cf2 button{background:#141414;color:#fff;padding:0 14px;font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><h1>Caja cochinita</h1><small id="today"></small></div>
+  <div class="tot num" id="tot">$0</div>
+  <div class="tline" id="tline">Agrega productos o toca el micrófono</div>
+</div></header>
+<main class="wrap">
+  <div class="voice">
+    <button id="mic" aria-label="Dictar pedido" title="Dictar pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <div class="say">
+      <form id="f"><input id="txt" placeholder="Ej: 3 tortas, 2 tostadas y 2 litros" autocomplete="off" enterkeyhint="go" aria-label="Pedido en texto"><button>Calcular</button></form>
+      <div id="heard">Toca el micrófono y di el pedido.</div>
+      <div id="kbtip" hidden><b>Para dictar en iPhone:</b> toca el botón negro o la caja de texto y luego el <b>micrófono del teclado</b> (abajo a la derecha). Di el pedido y la cuenta se hace sola.</div>
+    </div>
+  </div>
+  <div class="items" id="items"></div>
+  <div class="acts"><button id="clear">Limpiar</button><button id="ok" disabled>Confirmar venta</button></div>
+  <div id="msg" role="status"></div>
+  <section class="day">
+    <div class="dh"><h2>Ventas de hoy</h2><span class="num" id="dtot">$0</span></div>
+    <div class="kp" id="kp"></div>
+    <button id="xl">Descargar Excel (todas las ventas)</button>
+    <p id="st">Sin hoja de Google conectada: las ventas se guardan en este teléfono.</p>
+    <ul id="list"></ul>
+    <details id="cfg"><summary>Conectar hoja de Google</summary>
+      <p class="help">Pega el enlace de tu Apps Script (termina en <b>/exec</b>). Solo se hace una vez por teléfono.</p>
+      <form id="cf2"><input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button>Guardar</button></form>
+      <p class="help" id="cst"></p>
+    </details>
+  </section>
+</main>
+<script id="parser">
+const PRODUCTS=[{k:'torta',n:'Tortas',one:'torta',p:50},{k:'tostada',n:'Tostadas',one:'tostada',p:30},{k:'ponche',n:'Ponche (litros)',one:'litro',p:80}];
+const NUM={cero:0,un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,docena:12};
+function prodOf(w){
+  if(/^tort(a|as|ita|itas|ta|tas)$/.test(w)||w==='torcas'||w==='tortes')return 'torta';
+  if(/^tostad(a|as|o|os|ita|itas)$/.test(w)||w==='tostas'||w==='tostaditas')return 'tostada';
+  if(/^(litro|litros|lt|lts|l|ponche|ponches|ponchito|ponchitos)$/.test(w))return 'ponche';
+  return null;
+}
+function parseOrder(s){
+  const t=s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean);
+  const out={},add=/\b(mas|agrega|agregale|suma|otra|otro|otras|otros)\b/.test(t.join(' '));
+  let num=null,last=null,lastIdx=-9;
+  for(let i=0;i<t.length;i++){
+    const w=t[i];
+    if(/^\d+$/.test(w)){num=(num!==null&&num>=20&&num%10===0&&+w<10)?num+ +w:+w;continue}
+    if(w in NUM){const v=NUM[w];if(w==='docena'){num=(num||1)*12;continue}num=(num!==null&&num>=20&&num%10===0&&v<10)?num+v:(num!==null&&v<10&&t[i-1]==='y'&&num>=20?num+v:v);continue}
+    if(w==='media'&&t[i+1]==='docena'){num=6;i++;continue}
+    const p=prodOf(w);
+    if(p){
+      if(p===last&&i-lastIdx<=2&&num===null)continue; // "litros de ponche"
+      out[p]=(out[p]||0)+(num===null?1:num);num=null;last=p;lastIdx=i;continue;
+    }
+  }
+  return {items:out,add};
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const q={torta:0,tostada:0,ponche:0};
+const K={v:'caja-ventas',p:'caja-pend',u:'caja-url',d:'caja-borradas'};
+const ld=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let local=ld(K.v,[]),remote=[],url=ld(K.u,''),pendingDel=null,syncing=false;
+const money=n=>'$'+n.toLocaleString('es-MX');
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+$('today').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+$('items').innerHTML=PRODUCTS.map(p=>`<div class="it"><b>${p.n}</b><div class="ctl"><button data-k="${p.k}" data-d="-1" aria-label="Quitar ${p.one}">−</button><div class="q" id="q-${p.k}">0</div><button class="plus" data-k="${p.k}" data-d="1" aria-label="Agregar ${p.one}">+</button></div><span>$${p.p} c/u · <span id="s-${p.k}">$0</span></span></div>`).join('');
+const total=()=>PRODUCTS.reduce((a,p)=>a+q[p.k]*p.p,0);
+function render(){
+  for(const p of PRODUCTS){$('q-'+p.k).textContent=q[p.k];$('s-'+p.k).textContent=money(q[p.k]*p.p)}
+  const t=total();$('tot').textContent=money(t);$('ok').disabled=!t;
+  const parts=PRODUCTS.filter(p=>q[p.k]).map(p=>q[p.k]+' '+(p.k==='ponche'?(q[p.k]>1?'litros':'litro'):p.one+(q[p.k]>1?'s':'')));
+  $('tline').textContent=parts.length?parts.join(' · '):'Agrega productos o toca el micrófono';
+}
+$('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;q[k]=Math.max(0,q[k]+ +b.dataset.d);msg('');render()});
+$('clear').onclick=()=>{for(const k in q)q[k]=0;$('txt').value='';$('heard').textContent='Toca el micrófono y di el pedido.';msg('');render()};
+function msg(s,err){$('msg').textContent=s;$('msg').className=err?'err':''}
+function applyText(s){
+  const r=parseOrder(s);const ks=Object.keys(r.items);
+  if(!ks.length){$('heard').textContent='No entendí productos en: “'+s+'”. Intenta de nuevo.';return}
+  if(!r.add)for(const k in q)q[k]=0;
+  for(const k of ks)q[k]+=r.items[k];
+  $('heard').textContent='Entendí: “'+s+'”'+(r.add?' (sumado)':'');
+  msg('');render();
+}
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('txt').value.trim();if(v)applyText(v)});
+let deb=null;
+$('txt').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{const v=$('txt').value.trim();if(v&&Object.keys(parseOrder(v).items).length)applyText(v)},600)});
+
+// voz (Safari y Chrome)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+function kb(){$('txt').value='';$('txt').focus();$('heard').textContent='Toca el micrófono del teclado (abajo) y di el pedido.'}
+$('mic').onclick=()=>{
+  if(!SR){kb();return}
+  if(listening){try{rec.stop()}catch{}return}
+  rec=new SR();rec.lang='es-MX';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  let fin='';
+  rec.onstart=()=>{listening=true;$('mic').classList.add('on');$('heard').textContent='Escuchando… di el pedido'};
+  rec.onresult=e=>{let t='';for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;}
+    const last=e.results[e.results.length-1];$('heard').textContent='… '+t;
+    if(last.isFinal){fin=t.trim()}else if(Object.keys(parseOrder(t).items).length){fin=t.trim()}};
+  rec.onerror=e=>{const c=e.error;$('heard').textContent=c==='not-allowed'||c==='service-not-allowed'?'Safari no dio permiso de micrófono. Revisa que Siri y el dictado estén activados, o usa el micrófono del teclado.':c==='no-speech'?'No escuché nada. Toca otra vez.':'Falló el micrófono ('+c+'). Toca otra vez o usa el teclado.'};
+  rec.onend=()=>{listening=false;$('mic').classList.remove('on');if(fin){$('txt').value=fin;applyText(fin)}};
+  try{rec.start()}catch{kb()}
+};
+if(!SR){$('heard').textContent='Este navegador no tiene voz: toca el botón y usa el micrófono del teclado.'}
+
+// registro
+const pend=()=>ld(K.p,[]);
+function allSales(){
+  const del=new Set(ld(K.d,[]));const m=new Map();
+  for(const s of remote)m.set(String(s.id),s);for(const s of local)m.set(String(s.id),s);
+  return [...m.values()].filter(s=>!del.has(String(s.id))).sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
+}
+async function post(o){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});if(!r.ok)throw 0}
+async function sync(){
+  if(!url||syncing)return;syncing=true;
+  try{
+    let a=pend();
+    while(a.length){await post(a[0]);a=pend().slice(1);sv(K.p,a)}
+    const r=await fetch(url);const j=await r.json();
+    if(j&&Array.isArray(j.ventas)){remote=j.ventas;const ids=new Set(remote.map(s=>String(s.id)));local=local.filter(s=>!ids.has(String(s.id)));sv(K.v,local)}
+    $('st').textContent='✓ Guardado en tu hoja de Google · '+remote.length+' ventas en total';
+  }catch{$('st').textContent=pend().length?pend().length+' venta(s) esperando señal para subir a la hoja. No cierres sin conexión por mucho tiempo.':'No se pudo leer la hoja ahora; se reintentará.'}
+  syncing=false;showDay();
+}
+$('ok').onclick=()=>{
+  const t=total();if(!t)return;
+  const d=new Date();
+  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,total:t};
+  local.push(s);sv(K.v,local);
+  if(url)sv(K.p,pend().concat(s));
+  for(const k in q)q[k]=0;$('txt').value='';$('heard').textContent='Listo para la siguiente venta.';render();
+  msg('✓ Venta guardada: '+money(t));showDay();sync();
+};
+function showDay(){
+  const k=dkey(new Date());const day=allSales().filter(s=>s.fecha===k);
+  const sum=f=>day.reduce((a,s)=>a+(+s[f]||0),0);
+  $('dtot').textContent=money(sum('total'));
+  $('kp').innerHTML=[['Ventas',day.length],['Tortas',sum('tortas')],['Tostadas',sum('tostadas')],['Litros',sum('ponche')]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
+  const L=$('list');L.textContent='';
+  if(!day.length){L.innerHTML='<li class="empty" style="display:block">Aún no hay ventas hoy.</li>';return}
+  for(const s of day.slice().reverse()){
+    const li=document.createElement('li');
+    const tm=document.createElement('time');tm.textContent=String(s.hora).slice(0,5);
+    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L ponche']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');
+    const tt=document.createElement('strong');tt.textContent=money(+s.total||0);
+    li.append(tm,de,tt);
+    if(pendingDel===s.id){const c=document.createElement('div');c.className='cf';const y=document.createElement('button');y.textContent='Borrar';const n=document.createElement('button');n.textContent='No';y.onclick=()=>del(s.id);n.onclick=()=>{pendingDel=null;showDay()};c.append(y,n);li.append(c)}
+    else{const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Borrar venta');x.onclick=()=>{pendingDel=s.id;showDay()};li.append(x)}
+    L.append(li);
+  }
+}
+function del(id){
+  pendingDel=null;id=String(id);
+  local=local.filter(s=>String(s.id)!==id);sv(K.v,local);
+  const p=pend();const had=p.some(x=>!x.accion&&String(x.id)===id);
+  if(had)sv(K.p,p.filter(x=>String(x.id)!==id));
+  else if(url){sv(K.p,p.concat({accion:'borrar',id}));sv(K.d,ld(K.d,[]).concat(id).slice(-200))}
+  remote=remote.filter(s=>String(s.id)!==id);
+  showDay();sync();
+}
+{const m=location.hash.match(/^#hoja=([\w-]{20,})$/);if(m){url='https://script.google.com/macros/s/'+m[1]+'/exec';sv(K.u,url);sv(K.p,pend().concat(local.filter(s=>!pend().some(x=>x.id===s.id))));history.replaceState(null,'',location.pathname+location.search)}}
+$('url').value=url;
+$('cf2').addEventListener('submit',e=>{e.preventDefault();const v=$('url').value.trim();
+  if(v&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)){$('cst').textContent='El enlace debe verse así: https://script.google.com/macros/s/…/exec';return}
+  url=v;sv(K.u,v);
+  if(v){sv(K.p,pend().concat(local.filter(s=>!pend().some(x=>x.id===s.id))));$('cst').textContent='Conectando…';sync().then(()=>{$('cst').textContent=remote.length||!pend().length?'✓ Conectado.':'No se pudo conectar. Revisa el enlace y que el acceso sea "Cualquier persona".'})}
+  else $('cst').textContent='Hoja desconectada.';
+});
+if(!url)$('cfg').open=true;
+let xlsxP=null;
+function loadX(){return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no()};document.head.append(s)}))}
+$('xl').onclick=async()=>{
+  try{await loadX()}catch{msg('No se pudo preparar el Excel. Revisa tu conexión.',true);return}
+  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche (L)':+s.ponche||0,'Total ($)':+s.total||0}));
+  const days={};for(const r of rows){const d=days[r.Fecha]||(days[r.Fecha]={Fecha:r.Fecha,Ventas:0,Tortas:0,Tostadas:0,'Ponche (L)':0,'Total ($)':0});d.Ventas++;for(const f of ['Tortas','Tostadas','Ponche (L)','Total ($)'])d[f]+=r[f]}
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ventas');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.values(days)),'Resumen por día');
+  XLSX.writeFile(wb,'ventas-cochinita-'+dkey(new Date())+'.xlsx');
+  msg('✓ Excel descargado ('+rows.length+' ventas)');
+};
+render();showDay();sync();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+window.addEventListener('online',sync);
+}
+</script>
+</body>
+</html>
