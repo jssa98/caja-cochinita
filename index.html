@@ -107,16 +107,18 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
   </section>
 </main>
 <script id="parser">
-const PRODUCTS=[{k:'torta',n:'Tortas',one:'torta',p:50},{k:'tostada',n:'Tostadas',one:'tostada',p:30},{k:'ponche',n:'Ponche (litros)',one:'litro',p:80}];
+const PRODUCTS=[{k:'torta',n:'Tortas',one:'torta',p:50},{k:'tostada',n:'Tostadas',one:'tostada',p:30},{k:'ponche',n:'Ponche 1 litro',one:'litro',p:80,lab:['litro','litros']},{k:'medio',n:'Ponche ½ litro',one:'medio litro',p:40,lab:['medio litro','medios litros']},{k:'cuarto',n:'Ponche ¼ litro',one:'cuarto de litro',p:20,lab:['cuarto','cuartos']}];
 const NUM={cero:0,un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,treinta:30,cuarenta:40,cincuenta:50,docena:12};
 function prodOf(w){
   if(/^tort(a|as|ita|itas|ta|tas)$/.test(w)||w==='torcas'||w==='tortes')return 'torta';
   if(/^tostad(a|as|o|os|ita|itas)$/.test(w)||w==='tostas'||w==='tostaditas')return 'tostada';
   if(/^(litro|litros|lt|lts|l|ponche|ponches|ponchito|ponchitos)$/.test(w))return 'ponche';
+  if(w==='medio'||w==='medios'||w==='mediolitro')return 'medio';
+  if(w==='cuarto'||w==='cuartos')return 'cuarto';
   return null;
 }
 function parseOrder(s){
-  const t=s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean);
+  const t=s.toLowerCase().replace(/½|1\/2/g,' medio ').replace(/¼|1\/4/g,' cuarto ').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)([a-z])/g,'$1 $2').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(Boolean);
   const out={},add=/\b(mas|agrega|agregale|suma|otra|otro|otras|otros)\b/.test(t.join(' '));
   let num=null,last=null,lastIdx=-9;
   for(let i=0;i<t.length;i++){
@@ -126,7 +128,7 @@ function parseOrder(s){
     if(w==='media'&&t[i+1]==='docena'){num=6;i++;continue}
     const p=prodOf(w);
     if(p){
-      if(p===last&&i-lastIdx<=2&&num===null)continue; // "litros de ponche"
+      if(p==='ponche'&&(last==='ponche'||last==='medio'||last==='cuarto')&&i-lastIdx<=2&&num===null){lastIdx=i;continue} // "litros de ponche", "medio litro"
       out[p]=(out[p]||0)+(num===null?1:num);num=null;last=p;lastIdx=i;continue;
     }
   }
@@ -136,7 +138,7 @@ function parseOrder(s){
 <script>
 {
 const $=id=>document.getElementById(id);
-const q={torta:0,tostada:0,ponche:0};
+const q={torta:0,tostada:0,ponche:0,medio:0,cuarto:0};
 const K={v:'caja-ventas',p:'caja-pend',u:'caja-url',d:'caja-borradas'};
 const ld=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -150,7 +152,7 @@ const total=()=>PRODUCTS.reduce((a,p)=>a+q[p.k]*p.p,0);
 function render(){
   for(const p of PRODUCTS){$('q-'+p.k).textContent=q[p.k];$('s-'+p.k).textContent=money(q[p.k]*p.p)}
   const t=total();$('tot').textContent=money(t);$('ok').disabled=!t;
-  const parts=PRODUCTS.filter(p=>q[p.k]).map(p=>q[p.k]+' '+(p.k==='ponche'?(q[p.k]>1?'litros':'litro'):p.one+(q[p.k]>1?'s':'')));
+  const parts=PRODUCTS.filter(p=>q[p.k]).map(p=>q[p.k]+' '+(p.lab?p.lab[q[p.k]>1?1:0]:p.one+(q[p.k]>1?'s':'')));
   $('tline').textContent=parts.length?parts.join(' · '):'Agrega productos o toca el micrófono';
 }
 $('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;q[k]=Math.max(0,q[k]+ +b.dataset.d);msg('');render()});
@@ -209,7 +211,7 @@ async function sync(){
 $('ok').onclick=()=>{
   const t=total();if(!t)return;
   const d=new Date();
-  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,total:t};
+  const s={id:'v'+d.getTime()+Math.random().toString(36).slice(2,6),fecha:dkey(d),hora:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),tortas:q.torta,tostadas:q.tostada,ponche:q.ponche,medio:q.medio,cuarto:q.cuarto,total:t};
   local.push(s);sv(K.v,local);
   if(url)sv(K.p,pend().concat(s));
   for(const k in q)q[k]=0;$('txt').value='';$('heard').textContent='Listo para la siguiente venta.';render();
@@ -219,13 +221,13 @@ function showDay(){
   const k=dkey(new Date());const day=allSales().filter(s=>s.fecha===k);
   const sum=f=>day.reduce((a,s)=>a+(+s[f]||0),0);
   $('dtot').textContent=money(sum('total'));
-  $('kp').innerHTML=[['Ventas',day.length],['Tortas',sum('tortas')],['Tostadas',sum('tostadas')],['Litros',sum('ponche')]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
+  $('kp').innerHTML=[['Ventas',day.length],['Tortas',sum('tortas')],['Tostadas',sum('tostadas')],['Litros',sum('ponche')+sum('medio')/2+sum('cuarto')/4]].map(([a,b])=>`<div><b>${b}</b><small>${a}</small></div>`).join('');
   const L=$('list');L.textContent='';
   if(!day.length){L.innerHTML='<li class="empty" style="display:block">Aún no hay ventas hoy.</li>';return}
   for(const s of day.slice().reverse()){
     const li=document.createElement('li');
     const tm=document.createElement('time');tm.textContent=String(s.hora).slice(0,5);
-    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L ponche']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');
+    const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L'],[s.medio,'×½L'],[s.cuarto,'×¼L']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');
     const tt=document.createElement('strong');tt.textContent=money(+s.total||0);
     li.append(tm,de,tt);
     if(pendingDel===s.id){const c=document.createElement('div');c.className='cf';const y=document.createElement('button');y.textContent='Borrar';const n=document.createElement('button');n.textContent='No';y.onclick=()=>del(s.id);n.onclick=()=>{pendingDel=null;showDay()};c.append(y,n);li.append(c)}
@@ -255,8 +257,8 @@ let xlsxP=null;
 function loadX(){return xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>{xlsxP=null;no()};document.head.append(s)}))}
 $('xl').onclick=async()=>{
   try{await loadX()}catch{msg('No se pudo preparar el Excel. Revisa tu conexión.',true);return}
-  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche (L)':+s.ponche||0,'Total ($)':+s.total||0}));
-  const days={};for(const r of rows){const d=days[r.Fecha]||(days[r.Fecha]={Fecha:r.Fecha,Ventas:0,Tortas:0,Tostadas:0,'Ponche (L)':0,'Total ($)':0});d.Ventas++;for(const f of ['Tortas','Tostadas','Ponche (L)','Total ($)'])d[f]+=r[f]}
+  const rows=allSales().map(s=>({Fecha:s.fecha,Hora:s.hora,Tortas:+s.tortas||0,Tostadas:+s.tostadas||0,'Ponche 1L':+s.ponche||0,'Ponche ½L':+s.medio||0,'Ponche ¼L':+s.cuarto||0,'Total ($)':+s.total||0}));
+  const days={};for(const r of rows){const d=days[r.Fecha]||(days[r.Fecha]={Fecha:r.Fecha,Ventas:0,Tortas:0,Tostadas:0,'Ponche 1L':0,'Ponche ½L':0,'Ponche ¼L':0,'Litros de ponche':0,'Total ($)':0});d.Ventas++;for(const f of ['Tortas','Tostadas','Ponche 1L','Ponche ½L','Ponche ¼L','Total ($)'])d[f]+=r[f];d['Litros de ponche']+=r['Ponche 1L']+r['Ponche ½L']/2+r['Ponche ¼L']/4}
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Ventas');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.values(days)),'Resumen por día');
