@@ -50,6 +50,7 @@ header{background:var(--acc);color:#fff;padding:14px 0 18px}
 #clear{background:var(--card);font-weight:600}
 .nom{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px;margin:0 0 10px}
 li em{font-style:normal;font-weight:700;display:block}
+li.ed{grid-template-columns:auto minmax(0,1fr)}.edf{display:flex;gap:6px;flex-wrap:wrap}.edf input{flex:1 1 140px;font:16px Inter,sans-serif;padding:8px 10px;border:2px solid var(--acc);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}.edf button{width:auto;padding:0 12px;font-size:14px;font-weight:600;background:var(--ok);color:#fff}.edf button+button{background:var(--card);color:var(--ink)}
 #ok{background:var(--ok);color:#fff;font-size:21px;font-weight:700;min-height:64px}
 #ok:disabled{opacity:.4;cursor:default}
 #msg{min-height:24px;font-weight:600;color:var(--ok);text-align:center;margin-bottom:8px}
@@ -66,7 +67,7 @@ section.day{border-top:8px solid var(--acc);margin-top:12px;padding:16px 0 32px}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #xl{background:#fff;color:#141414}}
 #st{font-size:13px;color:var(--mut);margin:0 0 10px}
 ul{list-style:none;margin:0;padding:0}
-li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 li time{color:var(--mut);font-variant-numeric:tabular-nums}
 li strong{font-variant-numeric:tabular-nums}
 li button{min-height:40px;width:40px;background:transparent;color:var(--mut);font-size:20px}
@@ -152,7 +153,7 @@ const q={torta:0,tostada:0,ponche:0,medio:0,cuarto:0,kilo:0,mediokilo:0};
 const K={v:'caja-ventas',p:'caja-pend',u:'caja-url',d:'caja-borradas'};
 const ld=(k,def)=>{try{return JSON.parse(localStorage.getItem(k))??def}catch{return def}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let local=ld(K.v,[]),remote=[],url=ld(K.u,''),pendingDel=null,syncing=false;
+let local=ld(K.v,[]),remote=[],url=ld(K.u,''),pendingDel=null,editId=null,syncing=false;
 const money=n=>'$'+n.toLocaleString('es-MX');
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -228,6 +229,7 @@ $('ok').onclick=()=>{
   msg('✓ Venta guardada: '+money(t));showDay();sync();
 };
 function showDay(){
+  if(editId&&document.activeElement&&document.activeElement.id==='ednom')return;
   const k=dkey(new Date());const day=allSales().filter(s=>s.fecha===k);
   const sum=f=>day.reduce((a,s)=>a+(+s[f]||0),0);
   $('dtot').textContent=money(sum('total'));
@@ -240,10 +242,21 @@ function showDay(){
     const de=document.createElement('span');de.textContent=[[s.tortas,'torta'],[s.tostadas,'tost.'],[s.ponche,'L'],[s.medio,'×½L'],[s.cuarto,'×¼L'],[s.kilo,'kg'],[s.mediokilo,'×½kg']].filter(x=>+x[0]).map(x=>x[0]+' '+x[1]).join(', ');if(s.nombre){const em=document.createElement('em');em.textContent=s.nombre;de.prepend(em)}
     const tt=document.createElement('strong');tt.textContent=money(+s.total||0);
     li.append(tm,de,tt);
+    if(editId===s.id){li.className='ed';li.textContent='';const f=document.createElement('form');f.className='edf';const inp=document.createElement('input');inp.id='ednom';inp.maxLength=60;inp.placeholder='Nombre del pedido';inp.value=s.nombre||'';const g=document.createElement('button');g.textContent='Guardar';const c=document.createElement('button');c.type='button';c.textContent='Cancelar';c.onclick=()=>{editId=null;showDay()};f.onsubmit=e=>{e.preventDefault();const v=inp.value.trim().slice(0,60);editId=null;saveName(s.id,v)};f.append(inp,g,c);li.append(tm,f);L.append(li);setTimeout(()=>inp.focus(),0);continue}
+    {const ed=document.createElement('button');ed.textContent='✎';ed.setAttribute('aria-label',s.nombre?'Cambiar nombre':'Ponerle nombre');ed.onclick=()=>{editId=s.id;pendingDel=null;showDay()};li.append(ed)}
     if(pendingDel===s.id){const c=document.createElement('div');c.className='cf';const y=document.createElement('button');y.textContent='Borrar';const n=document.createElement('button');n.textContent='No';y.onclick=()=>del(s.id);n.onclick=()=>{pendingDel=null;showDay()};c.append(y,n);li.append(c)}
     else{const x=document.createElement('button');x.textContent='×';x.setAttribute('aria-label','Borrar venta');x.onclick=()=>{pendingDel=s.id;showDay()};li.append(x)}
     L.append(li);
   }
+}
+function saveName(id,nombre){
+  id=String(id);
+  for(const s of local)if(String(s.id)===id)s.nombre=nombre;sv(K.v,local);
+  remote=remote.map(s=>String(s.id)===id?{...s,nombre}:s);
+  const p=pend();const i=p.findIndex(x=>!x.accion&&String(x.id)===id);
+  if(i>=0){p[i]={...p[i],nombre};sv(K.p,p)}
+  else if(url){sv(K.p,p.concat({accion:'nombre',id,nombre}));const r=remote.find(s=>String(s.id)===id);if(r&&!local.some(s=>String(s.id)===id)){local.push({...r});sv(K.v,local)}}
+  msg('✓ Nombre guardado');showDay();sync();
 }
 function del(id){
   pendingDel=null;id=String(id);

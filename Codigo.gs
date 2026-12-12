@@ -30,6 +30,8 @@ function doPost(e) {
     const i = lista.indexOf(String(d.id));
     if (d.accion === 'borrar') {
       if (i >= 0) sh.deleteRow(i + 2);
+    } else if (d.accion === 'nombre') {
+      if (i >= 0) sh.getRange(i + 2, 12).setValue(d.nombre ? "'" + String(d.nombre).slice(0, 60) : '');
     } else if (i < 0) {
       sh.appendRow([String(d.id), "'" + d.fecha, "'" + d.hora,
         Number(d.tortas) || 0, Number(d.tostadas) || 0, Number(d.ponche) || 0, Number(d.total) || 0, Number(d.medio) || 0, Number(d.cuarto) || 0,

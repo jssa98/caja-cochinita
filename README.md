@@ -41,7 +41,7 @@ La caja entiende:
 También puedes escribir el pedido en la caja de texto, o usar el micrófono del teclado del celular. La cuenta se calcula sola.
 
 ### Ventas de hoy
-Debajo de la caja se ven las ventas del día, con el total vendido, cuántas tortas y tostadas salieron, los litros de ponche y los kilos de cochinita. Para borrar una venta equivocada toca la **×** y luego **Borrar**.
+Debajo de la caja se ven las ventas del día, con el total vendido, cuántas tortas y tostadas salieron, los litros de ponche y los kilos de cochinita. Para borrar una venta equivocada toca la **×** y luego **Borrar**. Para ponerle o cambiarle el nombre a una venta ya hecha toca el **✎**, escribe el nombre y toca **Guardar**; también se actualiza en la hoja.
 
 ### Descargar Excel
 **Descargar Excel** baja un archivo `.xlsx` con dos hojas:
