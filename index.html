@@ -107,6 +107,7 @@ details{margin-top:20px;background:var(--card);border-radius:14px;padding:12px 1
       <p class="help">Pega el enlace de tu Apps Script (termina en <b>/exec</b>). Solo se hace una vez por teléfono.</p>
       <form id="cf2"><input id="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" inputmode="url"><button>Guardar</button></form>
       <p class="help" id="cst"></p>
+      <p class="help">Versión 12 dic, 12:30 p.m.</p>
     </details>
   </section>
 </main>
@@ -234,6 +235,10 @@ async function sync(){
     while(a.length){await post(a[0]);a=pend().slice(1);sv(K.p,a)}
     const r=await fetch(url);const j=await r.json();
     if(j&&Array.isArray(j.ventas)){remote=j.ventas;const ids=new Set(remote.map(s=>String(s.id)));const lim=dkey(new Date(Date.now()-30*864e5));local=local.filter(s=>s.fecha>=lim);sv(K.v,local)}
+    // si la hoja no guardó un nombre (script sin la opción de editar), se reescribe la venta una vez
+    if(remote.length&&'nombre' in remote[0]&&!pend().length){const tried=ld('caja-fix',[]);const rm=new Map(remote.map(s=>[String(s.id),s]));const ops=[];
+      for(const s of local){const r=rm.get(String(s.id));if(r&&(s.nombre||'')!==(r.nombre||'')&&!tried.includes(String(s.id))){ops.push({accion:'borrar',id:String(s.id)},{...s});tried.push(String(s.id))}}
+      if(ops.length){sv('caja-fix',tried.slice(-300));sv(K.p,ops);syncing=false;return sync()}}
     $('st').textContent='✓ Guardado en tu hoja de Google · '+remote.length+' ventas en total';
   }catch{$('st').textContent=pend().length?pend().length+' venta(s) esperando señal para subir a la hoja. No cierres sin conexión por mucho tiempo.':'No se pudo leer la hoja ahora; se reintentará.'}
   syncing=false;showDay();
